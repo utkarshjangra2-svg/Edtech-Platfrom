@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Smart Notes</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+  :root {
+    --primary: #1F3B4D;
+    --secondary: #A9C4C0;
+    --accent: #F2EDE4;
+    --highlight: #78A1BB;
+    --text-dark: #1F3B4D;
+    --text-light: #ffffff;
+    --note-bg: #E0F0F6;
+    --note-hover: #B3D3E2;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    font-family: "Segoe UI", Roboto, sans-serif;
+    margin: 0; padding: 0;
+    background: var(--accent);
+    color: var(--text-dark);
+    display: flex; flex-direction: column;
+    min-height: 100vh;
+  }
+
+  header {
+    background: var(--primary);
+    color: var(--text-light);
+    text-align: center;
+    padding: 1.5rem;
+    font-size: 2rem;
+    font-weight: 600;
+    letter-spacing: 1px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+  }
+
+  .container {
+    flex: 1;
+    width: 95%;
+    max-width: 1000px;
+    margin: 2rem auto;
+    background: #fff;
+    border-radius: 25px;
+    box-shadow: 0px 8px 25px rgba(0,0,0,0.15);
+    padding: 2.5rem;
+  }
+
+  textarea {
+    width: 100%;
+    padding: 1.2rem;
+    border-radius: 15px;
+    border: 2px solid var(--secondary);
+    font-size: 1.1rem;
+    resize: vertical;
+    min-height: 180px;
+    outline: none;
+    transition: all 0.3s ease;
+  }
+
+  textarea:focus {
+    border-color: var(--highlight);
+    box-shadow: 0 0 8px var(--highlight);
+  }
+
+  .buttons {
+    margin-top: 1.5rem;
+    display: flex;
+    gap: 1rem;
+  }
+
+  button {
+    flex: 1;
+    padding: 1rem;
+    border: none;
+    border-radius: 15px;
+    font-size: 1.1rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.25s ease;
+  }
+
+  button:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 5px 15px rgba(0,0,0,0.15);
+  }
+
+  #saveBtn { background: var(--highlight); color: var(--text-light); }
+  #pdfBtn { background: var(--secondary); color: var(--primary); }
+
+  .notes-container {
+    margin-top: 2.5rem;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+    gap: 1.5rem;
+  }
+
+  .note {
+    background: var(--note-bg);
+    color: var(--text-dark);
+    padding: 1.5rem;
+    border-radius: 18px;
+    word-wrap: break-word;
+    box-shadow: 0px 6px 15px rgba(0,0,0,0.1);
+    transition: all 0.3s ease;
+    position: relative;
+    cursor: pointer;
+  }
+
+  .note:hover {
+    background: var(--note-hover);
+    transform: translateY(-5px);
+    box-shadow: 0 8px 20px rgba(0,0,0,0.15);
+  }
+
+  .note button {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    background: rgba(255,255,255,0.3);
+    border: none;
+    color: var(--text-dark);
+    font-weight: bold;
+    cursor: pointer;
+    border-radius: 6px;
+    padding: 4px 8px;
+    transition: all 0.2s ease;
+  }
+
+  .note button:hover { background: rgba(255,255,255,0.5); }
+
+  /* Modal */
+  .modal {
+    display: none;
+    position: fixed;
+    z-index: 1000;
+    left: 0; top: 0;
+    width: 100%; height: 100%;
+    overflow: auto;
+    background-color: rgba(0,0,0,0.6);
+  }
+
+  .modal-content {
+    background-color: #fff;
+    margin: 5% auto;
+    padding: 2rem;
+    border-radius: 20px;
+    width: 90%;
+    max-width: 700px;
+    position: relative;
+  }
+
+  .modal-close {
+    position: absolute;
+    top: 15px;
+    right: 20px;
+    font-size: 1.5rem;
+    font-weight: bold;
+    cursor: pointer;
+    color: var(--primary);
+  }
+</style>
+</head>
+<body>
+
+<header>📝 Smart Notes</header>
+
+<div class="container">
+  <textarea id="noteInput" placeholder="Write your thoughts, ideas, or tasks here..."></textarea>
+
+  <div class="buttons">
+    <button id="saveBtn" onclick="saveNote()">💾 Save Note</button>
+    <button id="pdfBtn" onclick="generatePDF()">📄 Export PDF</button>
+  </div>
+
+  <div class="notes-container" id="notesContainer">
+    <!-- Notes will appear here -->
+  </div>
+</div>
+
+<!-- Modal for full note view -->
+<div id="noteModal" class="modal">
+  <div class="modal-content">
+    <span class="modal-close" onclick="closeModal()">✖</span>
+    <div id="modalNoteContent"></div>
+  </div>
+</div>
+
+<script>
+  async function loadNotes() {
+    const container = document.getElementById('notesContainer');
+    container.innerHTML = '';
+    const token = localStorage.getItem('ai_project_token');
+    let notes = [];
+
+    if (token) {
+      try {
+        const resp = await fetch('http://localhost:4000/api/notes', { headers: { Authorization: 'Bearer ' + token } });
+        if (resp.ok) notes = await resp.json();
+        else {
+          console.warn('Failed to fetch notes from server, falling back to localStorage');
+          notes = JSON.parse(localStorage.getItem('notes') || '[]');
+        }
+      } catch (err) {
+        console.warn('Network error when fetching notes:', err);
+        notes = JSON.parse(localStorage.getItem('notes') || '[]');
+      }
+    } else {
+      notes = JSON.parse(localStorage.getItem('notes') || '[]');
+    }
+
+    notes.forEach((note, index) => {
+      const div = document.createElement('div');
+      div.className = 'note';
+
+      // note may be a string (localStorage) or an object from server
+      const content = typeof note === 'string' ? note : (note.content || '');
+      const id = typeof note === 'string' ? `local-${index}` : (note._id || note.id);
+      const snippet = content.length > 100 ? content.substring(0, 100) + "..." : content;
+
+      div.innerHTML = `
+        <p>${snippet}</p>
+        <button onclick="deleteNote(event, '${id}')">✖</button>
+      `;
+
+      // Clicking the card (except delete button) opens full note in modal
+      div.addEventListener('click', function(e) {
+        if (e.target.tagName !== 'BUTTON') openModal(content);
+      });
+
+      container.appendChild(div);
+    });
+  }
+
+
+  async function saveNote() {
+    const input = document.getElementById('noteInput');
+    const note = input.value.trim();
+    if (!note) return alert("Please write something!");
+    const token = localStorage.getItem('ai_project_token');
+    if (token) {
+      try {
+        const resp = await fetch('http://localhost:4000/api/notes', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token }, body: JSON.stringify({ content: note }) });
+        if (!resp.ok) {
+          const j = await resp.json();
+          return alert('Save failed: ' + (j.error || resp.statusText));
+        }
+        input.value = '';
+        await loadNotes();
+        return;
+      } catch (err) {
+        console.error('Network error saving note:', err);
+        // fallthrough to localStorage fallback
+      }
+    }
+
+    // fallback to localStorage when not signed in or network error
+    const notes = JSON.parse(localStorage.getItem('notes') || '[]');
+    notes.push(note);
+    localStorage.setItem('notes', JSON.stringify(notes));
+    input.value = '';
+    loadNotes();
+  }
+
+  async function deleteNote(e, id) {
+    e.stopPropagation(); // prevent opening modal when deleting
+    const token = localStorage.getItem('ai_project_token');
+    if (String(id).startsWith('local-')) {
+      // localStorage item
+      const idx = parseInt(String(id).split('-')[1], 10);
+      const notes = JSON.parse(localStorage.getItem('notes') || '[]');
+      notes.splice(idx, 1);
+      localStorage.setItem('notes', JSON.stringify(notes));
+      loadNotes();
+      return;
+    }
+
+    if (token) {
+      try {
+        const resp = await fetch('http://localhost:4000/api/notes/' + id, { method: 'DELETE', headers: { Authorization: 'Bearer ' + token } });
+        if (!resp.ok) {
+          const j = await resp.json();
+          return alert('Delete failed: ' + (j.error || resp.statusText));
+        }
+        await loadNotes();
+        return;
+      } catch (err) {
+        console.error('Network error deleting note:', err);
+        return alert('Network error while deleting note');
+      }
+    }
+
+    // if we reach here and not signed in, fallback (safety)
+    loadNotes();
+  }
+
+  function generatePDF() {
+    const { jsPDF } = window.jspdf;
+    const doc = new jsPDF();
+    const notes = JSON.parse(localStorage.getItem('notes') || '[]');
+    if (notes.length === 0) return alert("No notes to export!");
+    let y = 15;
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(18);
+    doc.text("My Notes", 85, 10);
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(12);
+    notes.forEach((note, index) => {
+      const lines = doc.splitTextToSize(`${index + 1}. ${note}`, 180);
+      doc.text(lines, 10, y);
+      y += lines.length * 10 + 5;
+      if (y > 280) {
+        doc.addPage();
+        y = 10;
+      }
+    });
+    doc.save("MyNotes.pdf");
+  }
+
+  // Modal functions
+  function openModal(note) {
+    document.getElementById('modalNoteContent').innerText = note;
+    document.getElementById('noteModal').style.display = 'block';
+  }
+
+  function closeModal() {
+    document.getElementById('noteModal').style.display = 'none';
+  }
+
+  // Close modal on outside click
+  window.onclick = function(event) {
+    const modal = document.getElementById('noteModal');
+    if (event.target == modal) modal.style.display = "none";
+  }
+
+  loadNotes();
+</script>
+</body>
+</html>

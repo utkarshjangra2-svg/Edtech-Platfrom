@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Interactive Skill Tracker</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+  :root {
+    --bg: #fafdd6;
+    --primary: #647fbc;
+    --secondary: #91adc8;
+    --accent: #aed6cf;
+    --text-dark: #1e1e2f;
+    --text-light: #57606f;
+    --card-bg: #ffffff;
+    --border: #d4d9e0;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--text-dark);
+    font-family: 'Poppins', sans-serif;
+    margin: 0;
+    padding: 0;
+  }
+
+  header {
+    background: linear-gradient(135deg, var(--primary), var(--secondary));
+    color: var(--text-dark);
+    text-align: center;
+    padding: 1.3rem;
+    font-size: 1.8rem;
+    font-weight: 600;
+    letter-spacing: 0.5px;
+    border-bottom-left-radius: 25px;
+    border-bottom-right-radius: 25px;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+    position: relative;
+  }
+
+  .container {
+    max-width: 1200px;
+    margin: 2rem auto;
+    padding: 2rem;
+    background: var(--card-bg);
+    border-radius: 20px;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+    display: flex;
+    gap: 2rem;
+  }
+
+  .chart-section {
+    flex: 1;
+    min-width: 400px;
+  }
+
+  .skills-section {
+    flex: 1;
+    min-width: 300px;
+    overflow-y: auto;
+    max-height: 600px;
+  }
+
+  #skillChart {
+    background: #fdfdfd;
+    border-radius: 15px;
+    padding: 1rem;
+  }
+
+  .controls {
+    margin-top: 1.5rem;
+    margin-bottom: 1.5rem;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.8rem;
+    justify-content: center;
+  }
+
+  .controls input {
+    padding: 0.6rem 0.9rem;
+    border-radius: 10px;
+    border: 1.5px solid var(--border);
+    font-size: 0.95rem;
+    flex: 1;
+    min-width: 160px;
+    background: #f9fafc;
+    transition: all 0.2s;
+  }
+
+  .controls input:focus {
+    border-color: var(--primary);
+    outline: none;
+    box-shadow: 0 0 5px rgba(75,123,236,0.3);
+  }
+
+  button {
+    padding: 0.6rem 1.4rem;
+    border: none;
+    border-radius: 10px;
+    background: var(--primary);
+    color: white;
+    font-weight: 500;
+    font-size: 0.95rem;
+    cursor: pointer;
+    transition: all 0.2s ease;
+  }
+
+  button:hover {
+    background: var(--secondary);
+    transform: translateY(-2px);
+  }
+
+  .legend {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 1rem;
+    margin-top: 0;
+  }
+
+  .skill-block {
+    background: var(--card-bg);
+    border-radius: 15px;
+    padding: 1rem;
+    border: 1px solid var(--border);
+    box-shadow: 0px 3px 10px rgba(0,0,0,0.05);
+    transition: 0.2s;
+    position: relative;
+  }
+
+  .skill-block:hover {
+    box-shadow: 0px 5px 15px rgba(0,0,0,0.08);
+  }
+
+  .skill-name {
+    font-size: 1.05rem;
+    font-weight: 600;
+    margin-bottom: 0.3rem;
+  }
+
+  .skill-time {
+    font-size: 0.9rem;
+    color: var(--text-light);
+  }
+
+  .progress-bar {
+    height: 7px;
+    background: #e9ecef;
+    border-radius: 10px;
+    overflow: hidden;
+    margin-top: 0.5rem;
+  }
+
+  .progress {
+    height: 100%;
+    transition: width 0.4s;
+  }
+
+  .delete-btn {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    background: transparent;
+    border: none;
+    color: #d63031;
+    font-weight: bold;
+    cursor: pointer;
+    font-size: 1.1rem;
+    line-height: 1;
+  }
+
+  .delete-btn:hover {
+    color: #ff3b3b;
+  }
+</style>
+</head>
+<body>
+
+<header>Interactive Skill Tracker</header>
+
+<div class="container">
+  <div class="chart-section">
+    <canvas id="skillChart" width="400" height="400"></canvas>
+
+    <div class="controls">
+      <input type="text" id="skillName" placeholder="Skill Name">
+      <input type="number" id="timeSpent" placeholder="Time Spent (hrs)">
+      <input type="number" id="timePlanned" placeholder="Time Planned (hrs)">
+      <button onclick="addSkill()">Add / Update</button>
+      <button onclick="exportPDF()">Export PDF</button>
+    </div>
+  </div>
+
+  <div class="skills-section">
+    <div class="legend" id="skillLegend"></div>
+  </div>
+</div>
+
+<script>
+const colorPalette = [
+  '#aed6cf', '#91adc8', '#647fbc', '#d4c5a9', '#b8a89e',
+  '#a8d5ba', '#85c9d0', '#d6a8a8', '#c4b8d1', '#a8d1b8'
+];
+
+let skillData = JSON.parse(localStorage.getItem('skills')) || [
+  { name: "JavaScript", spent: 11, planned: 20 },
+  { name: "Python", spent: 16, planned: 20 },
+  { name: "React", spent: 7, planned: 15 },
+  { name: "CSS", spent: 3, planned: 10 },
+  { name: "Node.js", spent: 14, planned: 20 }
+];
+
+const ctx = document.getElementById('skillChart').getContext('2d');
+let skillChart = new Chart(ctx, {
+  type: 'bar',
+  data: {
+    labels: skillData.map(s => s.name),
+    datasets: [
+      {
+        label: 'Hours Spent',
+        data: skillData.map(s => s.spent),
+        backgroundColor: '#647fbc',
+        borderRadius: 8,
+        maxBarThickness: 40
+      },
+      {
+        label: 'Hours Planned',
+        data: skillData.map(s => s.planned),
+        backgroundColor: '#aed6cf',
+        borderRadius: 8,
+        maxBarThickness: 40
+      }
+    ]
+  },
+  options: {
+    indexAxis: 'y',
+    responsive: true,
+    plugins: {
+      legend: { display: true, position: 'top' },
+      tooltip: {
+        callbacks: {
+          label: function(context) {
+            return context.dataset.label + ': ' + context.parsed.x + 'h';
+          }
+        }
+      }
+    },
+    scales: {
+      x: {
+        ticks: { color: '#555' },
+        grid: { color: '#e9ecef' },
+        beginAtZero: true
+      },
+      y: {
+        ticks: { color: '#1e1e2f', font: { weight: 'bold' } },
+        grid: { display: false }
+      }
+    }
+  }
+});
+
+function renderSkills() {
+  const container = document.getElementById('skillLegend');
+  container.innerHTML = '';
+  skillData.forEach((skill, index) => {
+    const percent = Math.min((skill.spent / skill.planned) * 100, 100);
+    const block = document.createElement('div');
+    block.className = 'skill-block';
+    block.innerHTML = `
+      <button class="delete-btn" onclick="deleteSkill(${index})">×</button>
+      <div class="skill-name">${skill.name}</div>
+      <div class="skill-time">Spent: ${skill.spent}h / Planned: ${skill.planned}h (${percent.toFixed(1)}%)</div>
+      <div class="progress-bar">
+        <div class="progress" style="width:${percent}%; background:${colorPalette[index % colorPalette.length]}"></div>
+      </div>
+    `;
+    container.appendChild(block);
+  });
+}
+
+function addSkill() {
+  const name = document.getElementById('skillName').value.trim();
+  const spent = parseFloat(document.getElementById('timeSpent').value);
+  const planned = parseFloat(document.getElementById('timePlanned').value);
+
+  if (!name || isNaN(spent) || isNaN(planned)) {
+    alert("Please enter valid skill details!");
+    return;
+  }
+
+  const existing = skillData.find(s => s.name.toLowerCase() === name.toLowerCase());
+  if (existing) {
+    existing.spent = spent;
+    existing.planned = planned;
+  } else {
+    skillData.push({ name, spent, planned });
+  }
+
+  document.getElementById('skillName').value = '';
+  document.getElementById('timeSpent').value = '';
+  document.getElementById('timePlanned').value = '';
+
+  saveToLocal();
+  updateChart();
+  renderSkills();
+}
+
+function deleteSkill(index) {
+  if (confirm(`Delete ${skillData[index].name}?`)) {
+    skillData.splice(index, 1);
+    saveToLocal();
+    updateChart();
+    renderSkills();
+  }
+}
+
+function updateChart() {
+  skillChart.data.labels = skillData.map(s => s.name);
+  skillChart.data.datasets[0].data = skillData.map(s => s.spent);
+  skillChart.data.datasets[0].backgroundColor = skillData.map((_, i) => colorPalette[i % colorPalette.length]);
+  skillChart.update();
+}
+
+function saveToLocal() {
+  localStorage.setItem('skills', JSON.stringify(skillData));
+}
+
+function exportPDF() {
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF();
+  doc.setFontSize(16);
+  doc.text("Skill Progress Tracker", 10, 10);
+
+  skillData.forEach((skill, index) => {
+    const percent = ((skill.spent / skill.planned) * 100).toFixed(1);
+    doc.text(`${index+1}. ${skill.name}: ${skill.spent}h / ${skill.planned}h (${percent}%)`, 10, 20 + (index*10));
+  });
+
+  doc.save("SkillProgress.pdf");
+}
+
+// Load user-specific skills from backend
+async function loadUserSkills() {
+  const token = localStorage.getItem('ai_project_token');
+  
+  if (!token) {
+    console.log('Not signed in; using local demo skills');
+    renderSkills();
+    return;
+  }
+
+  try {
+    const resp = await fetch('http://localhost:4000/api/auth/me', {
+      headers: { Authorization: 'Bearer ' + token }
+    });
+
+    if (!resp.ok) {
+      console.warn('Failed to fetch user; using local skills');
+      renderSkills();
+      return;
+    }
+
+    const data = await resp.json();
+    const userName = data.user?.name || data.user?.email || 'User';
+    
+    // Load or initialize user-specific skills key
+    const userSkillsKey = `skills_${data.user?._id || 'demo'}`;
+    const savedSkills = localStorage.getItem(userSkillsKey);
+    
+    if (savedSkills) {
+      skillData = JSON.parse(savedSkills);
+    } else {
+      // First time: save default demo skills for this user
+      localStorage.setItem(userSkillsKey, JSON.stringify(skillData));
+    }
+
+    // Update header - fixed text only
+    document.querySelector('header').textContent = 'Interactive Skill Tracker';
+    
+    renderSkills();
+    updateChart();
+  } catch (err) {
+    console.warn('Error loading user skills:', err);
+    renderSkills();
+  }
+}
+
+// Override saveToLocal to save user-specific data
+function saveToLocalOld() {
+  localStorage.setItem('skills', JSON.stringify(skillData));
+}
+
+function saveToLocal() {
+  const token = localStorage.getItem('ai_project_token');
+  if (token) {
+    try {
+      const resp = fetch('http://localhost:4000/api/auth/me', {
+        headers: { Authorization: 'Bearer ' + token }
+      });
+      resp.then(r => {
+        if (r.ok) {
+          return r.json().then(data => {
+            const userSkillsKey = `skills_${data.user?._id || 'demo'}`;
+            localStorage.setItem(userSkillsKey, JSON.stringify(skillData));
+          });
+        } else {
+          localStorage.setItem('skills', JSON.stringify(skillData));
+        }
+      }).catch(() => {
+        localStorage.setItem('skills', JSON.stringify(skillData));
+      });
+    } catch (err) {
+      localStorage.setItem('skills', JSON.stringify(skillData));
+    }
+  } else {
+    localStorage.setItem('skills', JSON.stringify(skillData));
+  }
+}
+
+loadUserSkills();
+</script>
+</body>
+</html>

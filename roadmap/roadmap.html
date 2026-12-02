@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Document</title>
+    <link rel="stylesheet" href="style1.css">
+</head>
+<body>
+       <!-- Career Quiz with Resources -->
+<section id="career-quiz" class="quiz-section">
+  <div class="container">
+    <h2>Find Your Career Path</h2>
+    <p class="intro">
+      Answer a few quick questions and get your personalized roadmap with curated learning resources.
+    </p>
+
+    <form id="quizForm">
+      <div class="quiz-question">
+        <label>1️⃣ What type of work excites you the most?</label><br>
+        <select id="q1" required>
+          <option value="">Select an option</option>
+          <option value="web">Building websites or apps</option>
+          <option value="data">Analyzing data and statistics</option>
+          <option value="design">Creating visuals and designs</option>
+          <option value="cyber">Securing digital systems</option>
+        </select>
+      </div>
+
+      <div class="quiz-question">
+        <label>2️⃣ What do you enjoy learning?</label><br>
+        <select id="q2" required>
+          <option value="">Select an option</option>
+          <option value="frontend">Frontend/UI</option>
+          <option value="backend">Backend Logic</option>
+          <option value="analytics">Data and AI</option>
+          <option value="creative">Design and Visualization</option>
+          <option value="security">Networks and Cyber Defense</option>
+        </select>
+      </div>
+
+      <button type="submit" class="btn">Generate My Career Plan →</button>
+    </form>
+
+    <div id="roadmapResult" class="result-container" style="display:none;">
+      <h3>Your Personalized Career Roadmap</h3>
+      <pre id="quizFlowchart" class="mermaid"></pre>
+      <div style="margin-top:8px"><button id="saveRoadmap" class="primary">Save Roadmap</button></div>
+
+      <div id="resources" class="resources">
+        <h3>Recommended Learning Resources</h3>
+        <ul id="resourceList"></ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Mermaid JS -->
+<script type="module">
+  import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.esm.min.mjs";
+  mermaid.initialize({ startOnLoad: false });
+
+  const form = document.getElementById("quizForm");
+  const result = document.getElementById("roadmapResult");
+  const flowchart = document.getElementById("quizFlowchart");
+  const resourceList = document.getElementById("resourceList");
+
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const q1 = document.getElementById("q1").value;
+    const q2 = document.getElementById("q2").value;
+
+    // Fetch roadmap data from backend
+    try {
+      const resp = await fetch(`http://localhost:4000/api/roadmaps/${q1}`);
+      const data = await resp.json();
+      
+      if (!resp.ok) throw new Error(data.error || "Failed to fetch roadmap");
+      
+      const chart = data.flowchart || "";
+      const resources = data.resources || [];
+
+      // Update flowchart and resources
+      flowchart.textContent = chart;
+      resourceList.innerHTML = "";
+      resources.forEach((res) => {
+        const li = document.createElement("li");
+        li.innerHTML = `<a href="${res.url}" target="_blank">${res.title}</a>`;
+        resourceList.appendChild(li);
+      });
+
+      result.style.display = "block";
+      mermaid.init(undefined, flowchart);
+      // store current displayed for saving
+      window.__currentRoadmap = { title: data.title || 'Roadmap', flowchart: chart, resources };
+    } catch (err) {
+      console.error("Error fetching roadmap:", err);
+      result.style.display = "block";
+      flowchart.textContent = "graph TD; A[Error loading roadmap. Check console.]";
+      resourceList.innerHTML = "<li>Failed to load resources</li>";
+    }
+  });
+
+  // Save roadmap handler
+  document.getElementById('saveRoadmap').addEventListener('click', async () => {
+    const token = localStorage.getItem('ai_project_token');
+    if (!token) return alert('Please sign in to save your roadmap.');
+    const curr = window.__currentRoadmap;
+    if (!curr) return alert('No roadmap to save. Generate one first.');
+    const text = curr.flowchart + '\n\nResources:\n' + (curr.resources || []).map(r => `- ${r.title}: ${r.url}`).join('\n');
+    try {
+      const resp = await fetch('http://localhost:4000/api/saved', { method: 'POST', headers: { 'Content-Type':'application/json', Authorization: 'Bearer '+token }, body: JSON.stringify({ title: curr.title, text }) });
+      const j = await resp.json();
+      if (!resp.ok) return alert(j.error || 'Save failed');
+      alert('Roadmap saved to your account.');
+    } catch (err) { console.error(err); alert('Save failed'); }
+  });
+</script>
+
+    
+</body>
+</html>

@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>AI Project Ideas — Smart Studio</title>
+
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet"  href="style.css">
+</head>
+<body>
+    
+  <main>
+    <h1>AI Project Ideas Generator</h1>
+
+    <label>Topic / Area</label>
+    <input id="topic" type="text" placeholder="e.g. Machine Learning, IoT, Web Dev" />
+
+    <label>Difficulty</label>
+    <select id="difficulty">
+      <option value="beginner">Beginner</option>
+      <option value="intermediate" selected>Intermediate</option>
+      <option value="advanced">Advanced</option>
+    </select>
+
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:14px;">
+      <button id="generate">Generate Ideas</button>
+      <button class="ghost" id="view-saved">View Saved Ideas</button>
+    </div>
+
+    <div id="ideas-container"></div>
+    <p class="muted" id="status"></p>
+  </main>
+
+  <!-- Saved Ideas Modal -->
+  <div id="saved-modal" class="modal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2>Saved Ideas</h2>
+        <button class="ghost" id="close-modal">Close</button>
+      </div>
+      <div id="saved-list"></div>
+    </div>
+  </div>
+
+  <script src="script.js"></script>
+</script>
+  <script>
+    // async function fetchIdeas(topic){
+    //   try{
+    //     const q = new URLSearchParams({ topic, count: 6 });
+    //     const resp = await fetch('http://localhost:4000/api/ideas?'+q.toString());
+    //     const j = await resp.json();
+    //     return j.ideas || [];
+    //   }catch(e){ console.error(e); return [] }
+    // }
+
+    // function renderIdeas(list){
+    //   const container = document.getElementById('ideas-container');
+    //   container.innerHTML = '';
+    //   if (!list.length) { container.innerHTML = '<div class="muted">No ideas found.</div>'; return; }
+    //   list.forEach(i => {
+    //     const el = document.createElement('div');
+    //     el.style.border = '1px solid #ddd';
+    //     el.style.padding = '12px';
+    //     el.style.marginTop = '8px';
+    //     el.innerHTML = `<strong>${i.title}</strong><div style="font-size:13px;margin-top:6px">${i.description || ''}</div>`;
+    //     container.appendChild(el);
+    //   });
+    // }
+
+    // document.getElementById('generate').addEventListener('click', async ()=>{
+    //   const topic = document.getElementById('topic').value.trim() || 'General';
+    //   const btn = document.getElementById('generate');
+    //   btn.disabled = true; btn.textContent = 'Fetching...';
+    //   const ideas = await fetchIdeas(topic);
+    //   renderIdeas(ideas);
+    //   btn.disabled = false; btn.textContent = 'Generate Ideas';
+    // });
+
+    // // Saved items
+    // const savedModal = document.getElementById('saved-modal');
+    // const savedList = document.getElementById('saved-list');
+    // document.getElementById('view-saved').addEventListener('click', async ()=>{
+    //   const token = localStorage.getItem('ai_project_token');
+    //   if (!token) { if (confirm('You need to sign in to view saved ideas. Go to sign in?')) window.location.href = '../sign.html'; return; }
+    //   try{
+    //     const resp = await fetch('http://localhost:4000/api/saved', { headers: { Authorization: 'Bearer '+token } });
+    //     if (!resp.ok) { const j = await resp.json(); alert(j.error || 'Failed to fetch saved'); return; }
+    //     const list = await resp.json();
+    //     renderSaved(list);
+    //     savedModal.style.display = 'block';
+    //   }catch(err){ console.error(err); alert('Error fetching saved'); }
+    // });
+
+    // document.getElementById('close-modal').addEventListener('click', ()=>{ savedModal.style.display = 'none'; });
+
+    // function renderSaved(list){
+    //   savedList.innerHTML = '';
+    //   if (!list.length) return savedList.innerHTML = '<div class="muted">No saved items.</div>';
+    //   list.forEach(it => {
+    //     const el = document.createElement('div');
+    //     el.style.borderTop = '1px solid #eee';
+    //     el.style.padding = '8px 0';
+    //     el.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:start"><div style="flex:1"><strong>${it.title||'Saved'}</strong><div style="white-space:pre-wrap;margin-top:6px">${it.text}</div></div><div style="margin-left:8px"><button data-id="${it._id}" class="ghost del">Delete</button></div></div>`;
+    //     savedList.appendChild(el);
+    //   });
+      // attach delete
+      savedList.querySelectorAll('.del').forEach(btn => btn.addEventListener('click', async (ev)=>{
+        const id = ev.target.getAttribute('data-id');
+        const token = localStorage.getItem('ai_project_token');
+        if (!token) return alert('Not signed in');
+        if (!confirm('Delete this saved item?')) return;
+        const resp = await fetch('http://localhost:4000/api/saved/'+id, { method:'DELETE', headers: { Authorization: 'Bearer '+token } });
+        if (!resp.ok) { const j = await resp.json(); return alert(j.error || 'Delete failed'); }
+        ev.target.closest('div').remove();
+      }));
+  //  }
+  </script>
+</body>
+</html>

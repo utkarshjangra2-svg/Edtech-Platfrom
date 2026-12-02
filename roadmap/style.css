@@ -1,0 +1,77 @@
+.roadmap-section {
+  background: #ffffff;
+  padding: 70px 20px;
+  text-align: center;
+}
+
+.roadmap-section h2 {
+  font-size: 30px;
+  color: #222;
+  margin-bottom: 15px;
+}
+
+.roadmap-section .intro {
+  color: #555;
+  font-size: 16px;
+  margin-bottom: 50px;
+}
+
+.roadmap-flow {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 25px;
+}
+
+.step {
+  background: #f0f5ff;
+  border-radius: 15px;
+  padding: 30px 20px;
+  width: 250px;
+  text-align: center;
+  box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+  transition: transform 0.3s ease;
+}
+
+.step:hover {
+  transform: translateY(-5px);
+}
+
+.icon {
+  font-size: 40px;
+  margin-bottom: 10px;
+}
+
+.step h3 {
+  font-size: 18px;
+  color: #333;
+  margin-bottom: 10px;
+}
+
+.step p {
+  color: #666;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.arrow {
+  font-size: 30px;
+  color: #476EAE;
+}
+
+.roadmap-section .btn {
+  display: inline-block;
+  margin-top: 40px;
+  padding: 12px 25px;
+  background: #476EAE;
+  color: white;
+  border-radius: 6px;
+  text-decoration: none;
+  font-weight: bold;
+  transition: 0.3s;
+}
+
+.roadmap-section .btn:hover {
+  background: #355b96;
+}

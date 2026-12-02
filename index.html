@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet"  href="style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/7.0.0/css/all.min.css" integrity="sha512-DxV+EoADOkOygM4IR9yXP8Sb2qwgidEmeqAEmDKIOfPRQZOWbXCzLC6vjbZyy0vPisbH2SyW27+ddLVCN+OMzQ==" crossorigin="anonymous" referrerpolicy="no-referrer" />
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/flat-ui/2.3.0/css/flat-ui.min.css" rel="stylesheet"/>
+    <title>PROJECT PATHFINDER</title>
+</head>
+<body>
+    <div class="navbar">
+            <div class="logo "></div>
+        <a href="#">Home</a>
+        <a href="About.html/index.html">About Us</a>
+   <a href="sign.html" class="nav-signin border" id="authLink">
+     <i class="fi fi-ss-user"></i>Signin
+   </a>
+        <div class="panel.all">
+            <button class="menu-btn" id="menuBtn">☰</button>
+        </div>
+        <div class="sidebar" id="sidebar">
+            <div id="profileBox" style="display:none;padding:15px 20px;border-bottom:1px solid rgba(255,255,255,0.3);background:rgba(0,0,0,0.2);">
+              <div style="margin-bottom:8px;"><strong id="profileName" style="font-size:1.1rem;"></strong></div>
+              <button id="logoutBtn" style="background:#9eabb1;border:none;color:white;padding:8px 12px;border-radius:6px;cursor:pointer;width:100%;font-weight:500;">Logout</button>
+            </div>
+            <a href="Dashboard/index.html">Dashboard</a>
+            <a href="roadmap/index.html">Generate Roadmap</a>
+            <!-- <a href="#"> Resources</a> -->
+            <a href="workshop/frontend/index.html"> Workshop</a>
+            <a href="project/index.html"> Projects</a>
+            <a href="Notepad/index.html"> Notes</a>
+        </div>
+    </div>
+    <div class="overlay" id="overlay"></div>
+<section class="hero" id="home">
+    <div class="circle circle1"></div>
+    <div class="circle circle2"></div>
+    <div class="circle circle3"></div>
+
+    <div class="hero-content">
+      <h2>Discover Your Ideal Career Journey</h2>
+      <p>Take our personalized quiz, explore curated resources, track your learning progress, and collaborate with peers to shape your future — all in one platform.</p>
+      <div class="btn-group">
+        <button class="btn btn-primary" id="getStartedBtn" onclick="location.href='roadmap/index.html'">Get Started</button>
+        <button class="btn btn-outline" id="learnMoreBtn" onclick="location.href='About.html/index.html'">Learn More</button>
+      </div>
+    </div>
+  </section>
+  <footer class="footer">
+  <div class="footer-container">
+    <div class="footer-about">
+      <h3>CareerPath</h3>
+      <p>
+        Guiding you toward the right career choices with clarity and confidence.
+        Explore, learn, and build your future with us.
+      </p>
+    </div>
+
+    <div class="footer-links">
+      <h4>Quick Links</h4>
+      <ul>
+        <li><a href="#about">About Us</a></li>
+        <li><a href="roadmap/index.html">Generate Roadmap</a></li>
+        <li><a href="#">Careers</a></li>
+        <li><a href="#contact">Contact</a></li>
+      </ul>
+    </div>
+
+    <div class="footer-social">
+      <h4>Follow Us</h4>
+      <div class="social-icons">
+        <a href="#"><i class="fab fa-facebook-f"></i></a>
+        <a href="#"><i class="fab fa-instagram"></i></a>
+        <a href="#"><i class="fab fa-linkedin-in"></i></a>
+        <a href="#"><i class="fab fa-twitter"></i></a>
+      </div>
+    </div>
+  </div>
+
+  <div class="footer-bottom">
+    <p>© 2025 CareerPath. All rights reserved.</p>
+  </div>
+</footer>
+
+<!-- Font Awesome (add this if not already included) -->
+<script src="https://kit.fontawesome.com/a076d05399.js" crossorigin="anonymous"></script>
+
+    
+</body>
+     <script>
+    const menuBtn = document.getElementById('menuBtn');
+    const sidebar = document.getElementById('sidebar');
+    const overlay = document.getElementById('overlay');
+
+    menuBtn.addEventListener('click', () => {
+      sidebar.classList.toggle('active');
+      overlay.classList.toggle('active');
+    });
+
+    // Close sidebar when clicking on overlay
+    overlay.addEventListener('click', () => {
+      sidebar.classList.remove('active');
+      overlay.classList.remove('active');
+    });
+
+    // Close sidebar when clicking on a link inside it (but NOT the logout button)
+    function attachSidebarLinkListeners() {
+      const sidebarLinks = sidebar.querySelectorAll('a');
+      sidebarLinks.forEach(link => {
+        link.addEventListener('click', (e) => {
+          sidebar.classList.remove('active');
+          overlay.classList.remove('active');
+        });
+      });
+    }
+
+    // Attach listeners initially
+    attachSidebarLinkListeners();
+
+    document.getElementById("getStartedBtn").addEventListener("click", () => {
+      window.location.href = "roadmap/index.html";
+    });
+    document.getElementById("learnMoreBtn").addEventListener("click", () => {
+      window.location.href = "About.html/index.html";
+    });
+
+    // Show user profile in sidebar when signed in
+    async function showProfile() {
+      const token = localStorage.getItem('ai_project_token');
+      if (!token) return;
+      try {
+        const resp = await fetch('http://localhost:4000/api/auth/me', { headers: { Authorization: 'Bearer ' + token } });
+        if (!resp.ok) return; // token invalid or user not found
+        const j = await resp.json();
+        const user = j.user;
+        if (!user) return;
+        document.getElementById('authLink').style.display = 'none';
+        document.getElementById('profileName').textContent = user.name || user.email || 'Me';
+        document.getElementById('profileBox').style.display = 'block';
+        
+        // Attach logout button listener (separate from sidebar close)
+        const logoutBtn = document.getElementById('logoutBtn');
+        logoutBtn.addEventListener('click', (e) => {
+          e.stopPropagation(); // Prevent sidebar close
+          localStorage.removeItem('ai_project_token');
+          location.reload();
+        });
+      } catch (err) {
+        console.warn('Could not fetch profile', err);
+      }
+    }
+    
+    showProfile();
+  </script>
+</html>

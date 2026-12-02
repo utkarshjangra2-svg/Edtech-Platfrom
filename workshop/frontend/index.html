@@ -1,0 +1,592 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Smart Workshop | Career Path Finder</title>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    :root {
+      --secondary: #91adc8;
+      --accent: #aed6cf;
+      --light: #fafdd6;
+      --dark: #2b2b2b;
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: 'Poppins', sans-serif;
+    }
+
+    body {
+      display: flex;
+      background: var(--light);
+      color: var(--dark);
+      min-height: 100vh;
+    }
+
+    
+    /* Main Content */
+    .main {
+      flex: 1;
+      padding: 30px;
+      transition: 0.3s ease;
+    }
+
+    .toggle-btn {
+      background: var(--primary);
+      color: white;
+      border: none;
+      padding: 10px 15px;
+      border-radius: 8px;
+      cursor: pointer;
+      margin-bottom: 20px;
+    }
+
+    .workshops {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      gap: 20px;
+      margin-top: 20px;
+    }
+
+    .card {
+      background: white;
+      border-radius: 15px;
+      padding: 20px;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+      transition: transform 0.3s ease;
+    }
+
+    .card:hover {
+      transform: translateY(-5px);
+    }
+
+    .card h3 {
+      color: var(--primary);
+      margin-bottom: 10px;
+    }
+
+    .card p {
+      color: #555;
+      font-size: 14px;
+      margin-bottom: 15px;
+    }
+
+    .card button {
+      background: var(--accent);
+      color: var(--dark);
+      border: none;
+      padding: 10px 15px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: 600;
+      transition: 0.3s;
+    }
+
+    .card button:hover {
+      background: var(--secondary);
+    }
+
+    /* Chart Section */
+    .chart-section {
+      margin-top: 40px;
+      background: white;
+      padding: 20px;
+      border-radius: 15px;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+    }
+
+    canvas {
+      width: 100%;
+      max-width: 400px;
+      margin: auto;
+      display: block;
+    }
+
+    /* body {
+  font-family: 'Poppins', sans-serif;
+  margin: 0;
+  padding: 0;
+  background: #e9eef5;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  height: 100vh;
+} */
+
+/* Chat Window */
+#chatWindow {
+  display: none;
+  flex-direction: column;
+  background: #fff;
+  width: 420px;
+  height: 550px;
+  border-radius: 15px;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.15);
+  overflow: hidden;
+  position: relative;
+}
+
+/* Header */
+.chat-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: #19183b;
+  color: #e7f2ef;
+  padding: 15px;
+}
+
+.chat-header h3 {
+  margin: 0;
+  font-size: 1.2rem;
+}
+
+#closeChatBtn {
+  background: none;
+  border: none;
+  color: #e7f2ef;
+  font-size: 1.5rem;
+  cursor: pointer;
+  transition: transform 0.2s;
+}
+
+#closeChatBtn:hover {
+  transform: scale(1.2);
+}
+
+/* Chat Box */
+#chatBox {
+  flex: 1;
+  padding: 15px;
+  background: #f8fafc;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.message {
+  padding: 10px 14px;
+  border-radius: 10px;
+  max-width: 80%;
+  word-wrap: break-word;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+}
+
+.message.sent {
+  align-self: flex-end;
+  background: #91adc8;
+  color: #fff;
+}
+
+.message.received {
+  align-self: flex-start;
+  background: #e4e6eb;
+  color: #333;
+}
+
+/* Input Area */
+.chat-input-area {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px;
+  border-top: 1px solid #ddd;
+}
+
+.chat-input-area input[type="text"] {
+  flex: 1;
+  padding: 10px;
+  border-radius: 8px;
+  border: 1px solid #ccc;
+  font-size: 1rem;
+}
+
+.chat-input-area button {
+  background: #647fbc;
+  color: white;
+  border: none;
+  border-radius: 8px;
+  padding: 10px 14px;
+  font-size: 1rem;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.chat-input-area button:hover {
+  background: #556aa1;
+}
+
+
+    
+
+  </style>
+</head>
+<body>
+    
+  <div class="main">
+    <button class="toggle-btn" id="toggleBtn">☰ Menu</button>
+    <h1>Smart Workshops</h1>
+    <p>Enhance your skills with interactive, AI-driven, and collaborative workshops.</p>
+
+    <div class="workshops">
+      <div class="card">
+        <h3>Web Development</h3>
+        <p>Build your first responsive portfolio site using HTML, CSS, and JS.</p>
+        <button>Join Workshop</button>
+      </div>
+
+      <div class="card">
+        <h3>AI & ML Basics</h3>
+        <p>Understand the fundamentals of Artificial Intelligence and Machine Learning.</p>
+        <button>Join Workshop</button>
+      </div>
+
+      <div class="card">
+        <h3>Cybersecurity Essentials</h3>
+        <p>Learn ethical hacking, data protection, and secure coding techniques.</p>
+        <button>Join Workshop</button>
+      </div>
+
+      <div class="card">
+        <h3>UI/UX Design</h3>
+        <p>Master user-centered design and build prototypes using Figma.</p>
+        <button>Join Workshop</button>
+      </div>
+    </div>
+
+    <!-- Chat Window -->
+<div id="chatWindow">
+    <!-- Header -->
+    <div class="chat-header">
+      <h3 id="chatTitle">Workshop Chat</h3>
+      <button id="closeChatBtn">✖</button>
+    </div>
+
+    <!-- Chat Messages -->
+    <div id="chatBox"></div>
+
+    <!-- Input Section -->
+    <div class="chat-input-area">
+      <input type="file" id="fileInput" accept="image/*,.pdf,.doc,.docx,.txt" hidden />
+      <button id="fileBtn">📎</button>
+      <input type="text" id="chatInput" placeholder="Type a message..." />
+      <button id="sendBtn">➤</button>
+    </div>
+  </div>
+
+
+    <div class="chart-section">
+      <h2>Workshop Progress Overview</h2>
+      <canvas id="progressChart"></canvas>
+    </div>
+  </div>
+   <!-- Socket.io client -->
+  <script src="https://cdn.socket.io/4.6.1/socket.io.min.js"></script>
+
+  <script>
+    // Sidebar toggle
+    const toggleBtn = document.getElementById('toggleBtn');
+    const sidebar = document.getElementById('sidebar');
+    toggleBtn.addEventListener('click', () => {
+      sidebar.classList.toggle('hidden');
+    });
+
+    // Chart.js setup
+    const ctx = document.getElementById('progressChart').getContext('2d');
+    const progressChart = new Chart(ctx, {
+      type: 'pie',
+      data: {
+        labels: ['Web Dev', 'AI/ML', 'Cybersecurity', 'UI/UX'],
+        datasets: [{
+          label: 'Workshop Progress',
+          data: [70, 50, 30, 60],
+          backgroundColor: [
+            '#647fbc',
+            '#91adc8',
+            '#aed6cf',
+            '#fafdd6'
+          ],
+          borderWidth: 2,
+        }]
+      },
+      options: {
+        responsive: true,
+        plugins: {
+          legend: {
+            position: 'bottom'
+          },
+          title: {
+            display: true,
+            text: 'Your Skill Progress'
+          }
+        }
+      }
+    });
+
+    
+async function fetchProgress() {
+    const response = await fetch("http://localhost:5500/api/progress");
+    const data = await response.json();
+
+    const labels = data.map(item => item.skill);
+    const values = data.map(item => item.progress);
+
+    const ctx = document.getElementById("progressChart").getContext("2d");
+    new Chart(ctx, {
+      type: "polarArea",
+      data: {
+        labels: labels,
+        datasets: [{
+          label: "Skill Progress",
+          data: values,
+          backgroundColor: [
+            "rgba(25, 24, 59, 0.8)", // Dark navy
+            "rgba(0, 56, 168, 0.8)", // Royal blue
+            "rgba(3, 105, 48, 0.8)", // Royal green
+            "rgba(112, 137, 147, 0.8)"
+          ],
+          borderWidth: 2,
+        }]
+      },
+      options: {
+        plugins: {
+          legend: { position: "bottom" },
+          title: {
+            display: true,
+            text: "My Skill Growth Tracker"
+          }
+        },
+        scales: {
+          r: {
+            angleLines: { color: "#555" },
+            grid: { color: "#888" },
+            pointLabels: { color: "#fff" }
+          }
+        }
+      }
+    });
+  }
+
+  fetchProgress();
+
+  const API_BASE = "http://localhost:4000";
+
+fetch(`${API_BASE}/api/workshops`)
+  .then(res => res.json())
+  .then(data => console.log(data));
+
+
+
+  // --- SOCKET.IO CHAT SETUP ---
+const socket = io("http://localhost:4000");
+let currentRoom = null;
+let currentUserName = "Anonymous";
+
+// Get signed-in user's name
+async function getCurrentUserName() {
+  const token = localStorage.getItem('ai_project_token');
+  if (!token) {
+    currentUserName = "Anonymous User";
+    return;
+  }
+  try {
+    const resp = await fetch("http://localhost:4000/api/auth/me", {
+      headers: { Authorization: 'Bearer ' + token }
+    });
+    if (resp.ok) {
+      const data = await resp.json();
+      currentUserName = data.user?.name || data.user?.email || "Anonymous User";
+    } else {
+      currentUserName = "Anonymous User";
+    }
+  } catch (err) {
+    console.warn('Could not fetch user info:', err);
+    currentUserName = "Anonymous User";
+  }
+}
+
+// Call on page load
+getCurrentUserName();
+
+// Join Workshop button click
+document.querySelectorAll(".card button").forEach((btn) => {
+  btn.addEventListener("click", (e) => {
+    const workshopName = e.target.parentElement.querySelector("h3").innerText;
+
+    // Map workshop name to room ID
+    const roomMap = {
+      "Web Development": "webdev",
+      "AI & ML Basics": "aiml",
+      "Cybersecurity Essentials": "cyber",
+      "UI/UX Design": "uiux"
+    };
+
+    currentRoom = roomMap[workshopName];
+    if (currentRoom) {
+      socket.emit("joinRoom", currentRoom);
+      document.getElementById("chatTitle").innerText = `${workshopName} Chat`;
+      document.getElementById("chatWindow").style.display = "flex";
+      document.getElementById("chatBox").innerHTML = `<p style="text-align:center;color:#91adc8;">Joined ${workshopName} Group ✅</p>`;
+    }
+  });
+});
+
+// Send message
+document.getElementById("sendBtn").addEventListener("click", () => {
+  const message = document.getElementById("chatInput").value.trim();
+  if (!message || !currentRoom) return;
+
+  const data = {
+    roomId: currentRoom,
+    sender: currentUserName,
+    text: message,
+    timestamp: new Date()
+  };
+
+  socket.emit("sendMessage", data);
+  document.getElementById("chatInput").value = "";
+});
+
+// Receive message
+
+
+// Handle previous messages (show chat history when you join)
+// Load previous messages when joining a room
+socket.on("previousMessages", (messages) => {
+  const chatBox = document.getElementById("chatBox");
+  chatBox.innerHTML = "";
+
+  messages.forEach((msg) => {
+    const msgDiv = document.createElement("div");
+    msgDiv.classList.add("chat-message");
+    msgDiv.style.margin = "8px 0";
+
+    const time = new Date(msg.timestamp).toLocaleTimeString([], {
+      hour: "2-digit",
+      minute: "2-digit",
+    });
+
+    msgDiv.innerHTML = `
+      <div style="background:#f1f4f8;padding:8px 12px;border-radius:10px;max-width:80%;word-wrap:break-word;">
+        <strong style="color:#647fbc;">${msg.sender}</strong>
+        <span style="color:#777;font-size:12px;margin-left:6px;">${time}</span><br>
+        <span>${msg.text}</span>
+      </div>
+    `;
+    chatBox.appendChild(msgDiv);
+  });
+
+  chatBox.scrollTop = chatBox.scrollHeight;
+});
+
+socket.on("receiveMessage", (data) => {
+  if (data.roomId !== currentRoom) return;
+
+  const chatBox = document.getElementById("chatBox");
+  const msgDiv = document.createElement("div");
+  msgDiv.setAttribute("data-id", data.id);
+  msgDiv.style.margin = "8px 0";
+
+  const isMine = data.sender === currentUserName;
+
+  msgDiv.innerHTML = `
+    <div style="background:#f1f4f8;padding:8px 12px;border-radius:10px;max-width:80%;position:relative;">
+      <strong>${data.sender}</strong><br>
+      ${data.text}
+      ${isMine ? `<button class="deleteBtn" style="position:absolute;right:5px;top:5px;background:none;border:none;color:red;cursor:pointer;">✖</button>` : ""}
+    </div>
+  `;
+
+  chatBox.appendChild(msgDiv);
+  chatBox.scrollTop = chatBox.scrollHeight;
+});
+
+  document.getElementById("chatBox").addEventListener("click", (e) => {
+  if (!e.target.classList.contains("deleteBtn")) return;
+
+  const msgDiv = e.target.closest("[data-id]");
+  const msgId = msgDiv.getAttribute("data-id");
+
+  socket.emit("deleteMessage", { id: msgId, roomId: currentRoom });
+
+  msgDiv.remove(); // remove visually
+});
+
+
+
+const fileBtn = document.getElementById("fileBtn");
+const fileInput = document.getElementById("fileInput");
+
+fileBtn.addEventListener("click", () => fileInput.click());
+
+fileInput.addEventListener("change", async (e) => {
+  const file = e.target.files[0];
+  if (!file || !currentRoom) return;
+
+  const formData = new FormData();
+  formData.append("file", file);
+  formData.append("roomId", currentRoom);
+  formData.append("sender", currentUserName);
+
+  const res = await fetch("http://localhost:4000/upload", {
+    method: "POST",
+    body: formData,
+  });
+
+  const data = await res.json();
+  socket.emit("sendMessage", {
+    roomId: currentRoom,
+    sender: currentUserName,
+    text: data.fileUrl,
+    type: "file",
+    timestamp: new Date(),
+  });
+});
+
+document.getElementById("closeChatBtn").addEventListener("click", () => {
+  const chatWindow = document.getElementById("chatWindow");
+  chatWindow.style.display = "none";
+  currentRoom = null;
+});
+
+    // File Upload Trigger
+    document.getElementById("fileBtn").addEventListener("click", () => {
+      document.getElementById("fileInput").click();
+    });
+
+    // Placeholder for sending message (socket part will be added later)
+    document.getElementById("sendBtn").addEventListener("click", () => {
+      const msg = document.getElementById("chatInput").value.trim();
+      if (msg) {
+        const div = document.createElement("div");
+        div.classList.add("message", "sent");
+        div.textContent = msg;
+        document.getElementById("chatBox").appendChild(div);
+        document.getElementById("chatInput").value = "";
+        document.getElementById("chatBox").scrollTop = document.getElementById("chatBox").scrollHeight;
+      }
+    });
+
+    socket.on("deleteMessage", (id) => {
+  const msgDiv = document.querySelector(`[data-id="${id}"]`);
+  if (msgDiv) msgDiv.remove();
+});
+
+
+
+  // Scroll to bottom
+  
+
+
+
+  </script>
+
+  
+</body>
+</html>
